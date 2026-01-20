@@ -18,14 +18,16 @@ def create_database_if_not_exists():
 
     connection.close()
 
+
 def init_database():
     create_database_if_not_exists()
     db = get_db()
 
     with db.cursor() as cursor:
+
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS players (
-            id INT AUTO_INCREMENT PRIMARY KEY,
+            id CHAR(36) PRIMARY KEY,
             name VARCHAR(50) NOT NULL,
             gold INT DEFAULT 0,
             depth INT DEFAULT 0,
@@ -37,7 +39,7 @@ def init_database():
 
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS player_state (
-            player_id INT PRIMARY KEY,
+            player_id CHAR(36) PRIMARY KEY,
             inventory_snapshot JSON,
             equipment_snapshot JSON,
             FOREIGN KEY (player_id) REFERENCES players(id)
