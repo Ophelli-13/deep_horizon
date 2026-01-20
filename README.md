@@ -58,7 +58,7 @@ O sistema é dividido em camadas claras:
 ## Roadmap
 
 - [x] Estrutura base
-- [ ] Banco de dados
+- [x] Banco de dados
 - [ ] Jogador
 - [ ] Abismo procedural
 - [ ] Biomas
