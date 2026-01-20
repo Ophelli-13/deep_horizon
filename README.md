@@ -1,30 +1,29 @@
 # Deep Horizon: The Silent Descent
 
-Deep Horizon é um simulador de abismo procedural, backend-first, desenvolvido em Python com Flask e MySQL.
+Deep Horizon é um simulador procedural de descida infinita focado em progressão contínua,
+sistemas emergentes e persistência total de dados.
 
-O projeto foca em:
+Este projeto nasce como um backend-first em Python, utilizando Flask e MySQL,
+totalmente testável via Postman, sem interface gráfica inicial.
+
+---
+
+## Conceito
+
+O jogador desce por um abismo infinito composto por camadas, biomas e ecossistemas
+procedurais. Não existe morte, nem perda de itens. O progresso é constante e eterno.
+
+O foco está em:
 - Geração procedural
-- Sistemas emergentes
-- Progressão infinita
-- Persistência total
-- Arquitetura limpa e expansível
+- Design de sistemas
+- Arquitetura limpa
+- Evolução incremental
 
-## Visão Geral
+---
 
-O jogador desce infinitamente por um abismo vivo, dividido em camadas e biomas que mudam gradualmente.
-Não há morte, punição ou perda permanente — apenas progresso contínuo.
+## Estrutura do Projeto
 
-## Tecnologias
-
-- Python
-- Flask
-- MySQL
-- PyMySQL
-- Postman (testes)
-
-## Estrutura
-
-O projeto é organizado em camadas bem definidas:
+O sistema é dividido em camadas claras:
 - Configuração
 - Banco de dados
 - Modelos
@@ -33,14 +32,33 @@ O projeto é organizado em camadas bem definidas:
 - Persistência
 - Backup local
 
-## Status do Projeto
+---
 
-🚧 **Em desenvolvimento — V1 (Backend Total)**
+## Versões
 
+### V1 – Backend Total
+- Abismo procedural funcional
+- Jogador persistente
+- Testes via Postman
+- Sem interface gráfica
+
+### V2 – Visual e Interativo (planejado)
+- Infinite scroll
+- Interface web
+- Inventário visual
+- Experiência interativa
+
+---
+
+## Status Atual
+
+🟡 Em desenvolvimento — Fundação do projeto
+
+---
 ## Roadmap
 
-- [ ] Estrutura base
-- [ ] Banco de dados
+- [x] Estrutura base
+- [x] Banco de dados
 - [ ] Jogador
 - [ ] Abismo procedural
 - [ ] Biomas
@@ -52,4 +70,5 @@ O projeto é organizado em camadas bem definidas:
 
 ## Visão de Futuro
 
-Após a conclusão da V1, o projeto evoluirá para uma versão visual e interativa com interface web e infinite scroll de descida.
+Deep Horizon é pensado como um projeto indie experimental, expansível e autoral,
+servindo tanto como portfólio técnico quanto como base para um produto jogável.
