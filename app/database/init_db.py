@@ -64,3 +64,14 @@ def init_database():
             FOREIGN KEY (biome_id) REFERENCES biomes(id)
         )
         """)
+
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS player_layers (
+            player_id CHAR(36),
+            depth INT,
+            entered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (player_id, depth),
+            FOREIGN KEY (player_id) REFERENCES players(id)
+        )
+        """)
+
