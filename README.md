@@ -61,8 +61,9 @@ O sistema é dividido em camadas claras:
 - [x] Banco de dados
 - [x] Jogador
 - [x] Abismo procedural
-- [ ] Biomas
-- [ ] Minérios
+- [x] Biomas
+- [x] Minérios
+- [x] Perigos
 - [ ] Equipamentos
 - [ ] Inventário
 - [ ] Balanceamento
