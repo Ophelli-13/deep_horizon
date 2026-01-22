@@ -10,21 +10,14 @@ def create_database_if_not_exists():
         port=int(os.getenv("DB_PORT")),
         autocommit=True
     )
-
     with connection.cursor() as cursor:
-        cursor.execute(
-            f"CREATE DATABASE IF NOT EXISTS {os.getenv('DB_NAME')} CHARACTER SET utf8mb4"
-        )
-
+        cursor.execute(f"CREATE DATABASE IF NOT EXISTS {os.getenv('DB_NAME')} CHARACTER SET utf8mb4")
     connection.close()
-
 
 def init_database():
     create_database_if_not_exists()
     db = get_db()
-
     with db.cursor() as cursor:
-
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS players (
             id CHAR(36) PRIMARY KEY,
@@ -36,7 +29,6 @@ def init_database():
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
         )
         """)
-
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS player_state (
             player_id CHAR(36) PRIMARY KEY,
@@ -45,26 +37,23 @@ def init_database():
             FOREIGN KEY (player_id) REFERENCES players(id)
         )
         """)
-
         cursor.execute("""
-        CREATE TABLE IF NOT EXISTS biomes (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            name VARCHAR(50),
-            description TEXT,
-            base_danger INT
+        CREATE TABLE IF NOT EXISTS player_minerals (
+            player_id CHAR(36),
+            mineral VARCHAR(50),
+            quantity INT DEFAULT 0,
+            PRIMARY KEY (player_id, mineral),
+            FOREIGN KEY (player_id) REFERENCES players(id)
         )
         """)
-
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS abyss_layers (
             depth INT PRIMARY KEY,
             biome_id INT,
             danger_level INT,
-            min_time_required INT,
-            FOREIGN KEY (biome_id) REFERENCES biomes(id)
+            min_time_required INT
         )
         """)
-
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS player_layers (
             player_id CHAR(36),
@@ -74,4 +63,3 @@ def init_database():
             FOREIGN KEY (player_id) REFERENCES players(id)
         )
         """)
-

@@ -1,103 +1,82 @@
-import random
 from app.database.connection import get_db
-from app.core.layers import can_descend, enter_layer
-
-def apply_hazards(depth):
-    """
-    Hazards REAIS:
-    - Aumentam tempo
-    - Reduzem minérios
-    """
-    time_modifier = 1.0
-    mineral_modifier = 1.0
-
-    if depth % 5 == 0:
-        time_modifier += 0.25
-        mineral_modifier -= 0.2
-
-    if depth % 10 == 0:
-        time_modifier += 0.5
-        mineral_modifier -= 0.4
-
-    return max(time_modifier, 1.0), max(mineral_modifier, 0.1)
-
-
-def obtain_minerals(player_id, depth, mineral_modifier):
-    db = get_db()
-
-    with db.cursor() as cursor:
-        cursor.execute("SELECT name FROM minerals")
-        minerals = cursor.fetchall()
-
-        if not minerals:
-            return []
-
-        obtained = []
-
-        for mineral in minerals:
-            base_qty = random.randint(0, 2)
-            final_qty = int(base_qty * mineral_modifier)
-
-            if final_qty <= 0:
-                continue
-
-            cursor.execute(
-                """
-                INSERT INTO player_minerals (player_id, mineral, quantity)
-                VALUES (%s, %s, %s)
-                ON DUPLICATE KEY UPDATE quantity = quantity + %s
-                """,
-                (player_id, mineral["name"], final_qty, final_qty)
-            )
-
-            obtained.append({
-                "mineral": mineral["name"],
-                "quantity": final_qty
-            })
-
-    db.commit()
-    return obtained
-
+from app.core.abyss import get_or_create_layer
+from app.core.layers import enter_layer, can_descend
+from app.core.hazards import (
+    get_hazards_for_depth,
+    apply_hazard_modifiers,
+    apply_rarity_modifier
+)
+from app.data.minerals import MINERALS
+import random
 
 def descend(player_id):
     db = get_db()
-
     with db.cursor() as cursor:
-        cursor.execute(
-            "SELECT depth FROM players WHERE id = %s",
-            (player_id,)
-        )
+        cursor.execute("SELECT depth FROM players WHERE id = %s", (player_id,))
         player = cursor.fetchone()
-
-    if not player:
-        return None, "Player não encontrado."
+        if not player:
+            return None, "Jogador não encontrado."
 
     current_depth = player["depth"]
-    next_depth = current_depth + 1
+    allowed, remaining = can_descend(player_id, current_depth)
 
-    time_modifier, mineral_modifier = apply_hazards(next_depth)
+    if not allowed:
+        return None, f"A camada ainda não foi totalmente explorada. Aguarde {remaining}s."
 
-    can_go, remaining = can_descend(player_id, current_depth, time_modifier)
+    new_depth = current_depth + 1
+    layer = get_or_create_layer(new_depth)
 
-    if not can_go:
-        return None, f"Aguarde {remaining}s para descer."
+    hazard_names = get_hazards_for_depth(new_depth)
+    modifiers = apply_hazard_modifiers(hazard_names)
 
-    minerals = obtain_minerals(player_id, next_depth, mineral_modifier)
+    minerals_found = obtain_minerals(
+        player_id,
+        modifiers["mineral_modifier"],
+        modifiers["rare_loot_modifier"]
+    )
+
+    effective_danger = layer["danger_level"] + modifiers["danger_modifier"]
+    effective_time = int(layer["min_time_required"] * modifiers["time_modifier"])
 
     with db.cursor() as cursor:
         cursor.execute(
-            """
-            UPDATE players
-            SET depth = %s
-            WHERE id = %s
-            """,
-            (next_depth, player_id)
+            "UPDATE players SET depth = %s, current_biome = %s WHERE id = %s",
+            (new_depth, layer["biome"], player_id)
         )
-
     db.commit()
-    enter_layer(player_id, next_depth)
+    enter_layer(player_id, new_depth)
 
-    return {
-        "depth": next_depth,
-        "minerals_obtained": minerals
-    }, "Você desce mais fundo no abismo."
+    report = {
+        "depth": new_depth,
+        "biome": layer["biome"],
+        "danger_level": effective_danger,
+        "time_required": effective_time,
+        "hazards": hazard_names,
+        "minerals_found": minerals_found
+    }
+    return report, build_narrative(layer, hazard_names, minerals_found)
+
+def obtain_minerals(player_id, efficiency_modifier, rare_modifier):
+    db = get_db()
+    found = {}
+    with db.cursor() as cursor:
+        for name, data in MINERALS.items():
+            
+            chance = (1.0 / data["rarity"]) * rare_modifier
+            if random.random() <= chance:
+                quantity = max(1, int(random.randint(1, 3) * efficiency_modifier))
+                cursor.execute("""
+                    INSERT INTO player_minerals (player_id, mineral, quantity)
+                    VALUES (%s, %s, %s)
+                    ON DUPLICATE KEY UPDATE quantity = quantity + %s
+                """, (player_id, name, quantity, quantity))
+                found[name] = quantity
+    db.commit()
+    return found
+
+def build_narrative(layer, hazards, minerals):
+    text = f"Você alcança a camada {layer['depth']} ({layer['biome']}). "
+    if hazards:
+        text += f"O ambiente apresenta perigos como {', '.join(hazards)}. "
+    text += "Você extraiu recursos." if minerals else "Nada foi minerado aqui."
+    return text
