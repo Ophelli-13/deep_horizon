@@ -64,7 +64,7 @@ O sistema é dividido em camadas claras:
 - [x] Biomas
 - [x] Minérios
 - [x] Perigos
-- [ ] Equipamentos
+- [x] Equipamentos
 - [ ] Inventário
 - [ ] Balanceamento
 - [ ] Encerramento da V1
@@ -72,4 +72,4 @@ O sistema é dividido em camadas claras:
 ## Visão de Futuro
 
 Deep Horizon é pensado como um projeto indie experimental, expansível e autoral,
-servindo tanto como portfólio técnico quanto como base para um produto jogável.
+servindo tanto como portfólio técnico quanto como base para um produto jogável.g

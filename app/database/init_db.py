@@ -63,3 +63,13 @@ def init_database():
             FOREIGN KEY (player_id) REFERENCES players(id)
         )
         """)
+
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS player_equipment (
+            player_id CHAR(36),
+            equipment_type VARCHAR(50), -- ex: 'pickaxe', 'armor', 'lantern'
+            level INT DEFAULT 1,
+            PRIMARY KEY (player_id, equipment_type),
+            FOREIGN KEY (player_id) REFERENCES players(id)
+        )
+        """)

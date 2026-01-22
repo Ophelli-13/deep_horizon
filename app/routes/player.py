@@ -1,4 +1,5 @@
 from flask import Blueprint, request, jsonify
+from app.services.equipment_service import buy_upgrade
 from app.services.player_service import (
     create_player,
     get_player,
@@ -37,6 +38,26 @@ def sell():
         data["mineral"],
         data["quantity"]
     )
+
+    if not result:
+        return jsonify({"error": message}), 400
+
+    return jsonify({
+        "result": result,
+        "message": message
+    }), 200
+
+
+@player_bp.route("/upgrade", methods=["POST"])
+def upgrade():
+    data = request.json
+    player_id = data.get("player_id")
+    equipment_type = data.get("equipment_type")
+
+    if not player_id or not equipment_type:
+        return jsonify({"error": "player_id and equipment_type are required"}), 400
+
+    result, message = buy_upgrade(player_id, equipment_type)
 
     if not result:
         return jsonify({"error": message}), 400

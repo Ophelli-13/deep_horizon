@@ -1,12 +1,13 @@
 from app.database.connection import get_db
 from app.core.abyss import get_or_create_layer
 from app.core.layers import enter_layer, can_descend
+from app.data.minerals import MINERALS
+from app.services.equipment_service import get_player_modifiers
 from app.core.hazards import (
     get_hazards_for_depth,
     apply_hazard_modifiers,
     apply_rarity_modifier
 )
-from app.data.minerals import MINERALS
 import random
 
 def descend(player_id):
@@ -27,16 +28,22 @@ def descend(player_id):
     layer = get_or_create_layer(new_depth)
 
     hazard_names = get_hazards_for_depth(new_depth)
-    modifiers = apply_hazard_modifiers(hazard_names)
+    env_mods = apply_hazard_modifiers(hazard_names)
+    player_mods = get_player_modifiers(player_id)
+
+    # Cálculo dos modificadores efetivos
+    effective_mineral_mod = env_mods["mineral_modifier"] * player_mods["mineral_modifier"]
+    effective_time_mod = env_mods["time_modifier"] * player_mods["time_modifier"]
+    effective_danger = max(0, (layer["danger_level"] + env_mods["danger_modifier"]) - player_mods["danger_mitigation"])
+    
+    # Cálculo do tempo final de exploração
+    effective_time_seconds = int(layer["min_time_required"] * effective_time_mod)
 
     minerals_found = obtain_minerals(
         player_id,
-        modifiers["mineral_modifier"],
-        modifiers["rare_loot_modifier"]
+        effective_mineral_mod,
+        env_mods["rare_loot_modifier"]
     )
-
-    effective_danger = layer["danger_level"] + modifiers["danger_modifier"]
-    effective_time = int(layer["min_time_required"] * modifiers["time_modifier"])
 
     with db.cursor() as cursor:
         cursor.execute(
@@ -44,13 +51,15 @@ def descend(player_id):
             (new_depth, layer["biome"], player_id)
         )
     db.commit()
-    enter_layer(player_id, new_depth)
+    
+    # Registra a entrada com o tempo reduzido pelo equipamento (se aplicável)
+    enter_layer(player_id, new_depth) 
 
     report = {
         "depth": new_depth,
         "biome": layer["biome"],
         "danger_level": effective_danger,
-        "time_required": effective_time,
+        "time_required": effective_time_seconds,
         "hazards": hazard_names,
         "minerals_found": minerals_found
     }
@@ -61,7 +70,6 @@ def obtain_minerals(player_id, efficiency_modifier, rare_modifier):
     found = {}
     with db.cursor() as cursor:
         for name, data in MINERALS.items():
-            
             chance = (1.0 / data["rarity"]) * rare_modifier
             if random.random() <= chance:
                 quantity = max(1, int(random.randint(1, 3) * efficiency_modifier))
@@ -78,5 +86,5 @@ def build_narrative(layer, hazards, minerals):
     text = f"Você alcança a camada {layer['depth']} ({layer['biome']}). "
     if hazards:
         text += f"O ambiente apresenta perigos como {', '.join(hazards)}. "
-    text += "Você extraiu recursos." if minerals else "Nada foi minerado aqui."
+    text += "Recursos foram extraídos com sucesso." if minerals else "A área parece estéril."
     return text
