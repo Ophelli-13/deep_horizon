@@ -1,4 +1,3 @@
-import time
 from app.database.connection import get_db
 
 BASE_TIME_PER_LAYER = 5
@@ -15,21 +14,22 @@ def get_or_create_layer(depth):
 
         if layer:
             return layer
-        
-        biome_name = "Abismo Inicial"
+
         danger_level = 1 + depth // 10
-        min_time =  BASE_TIME_PER_LAYER + depth
+        min_time = BASE_TIME_PER_LAYER + depth
 
         cursor.execute(
             """
             INSERT INTO abyss_layers (depth, biome_id, danger_level, min_time_required)
-            values (%s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s)
             """,
             (depth, None, danger_level, min_time)
         )
+
+    db.commit()
+
     return {
         "depth": depth,
-        "biome": biome_name,
         "danger_level": danger_level,
-        "min_time_required": min_time,
+        "min_time_required": min_time
     }

@@ -2,12 +2,11 @@ import uuid
 from app.database.connection import get_db
 from app.models.player import Player
 from app.persistence.player_backup import save_player_backup
-from app.core.layers import enter_layer 
+from app.core.layers import enter_layer
 
 INTRO_NARRATIVE = (
     "Você se aproxima da borda do abismo. "
-    "Não há retorno, apenas descida. "
-    "O mundo acima desaparece à medida que a escuridão chama."
+    "Não há retorno, apenas descida."
 )
 
 def create_player(name):
@@ -15,7 +14,6 @@ def create_player(name):
     player_id = str(uuid.uuid4())
 
     with db.cursor() as cursor:
-        
         cursor.execute(
             """
             INSERT INTO players (id, name, gold, depth, current_biome)
@@ -24,7 +22,6 @@ def create_player(name):
             (player_id, name, 0, 0, "Superfície")
         )
 
-        
         cursor.execute(
             """
             INSERT INTO player_state (player_id, inventory_snapshot, equipment_snapshot)
@@ -32,14 +29,12 @@ def create_player(name):
             """,
             (player_id, "[]", "{}")
         )
-    
-    
-    db.commit() 
+
+    db.commit()
 
     player = Player(player_id=player_id, name=name)
     save_player_backup(player.to_dict())
 
-    
     enter_layer(player_id, 0)
 
     return {
@@ -47,11 +42,11 @@ def create_player(name):
         "narrative": INTRO_NARRATIVE
     }
 
+
 def get_player(player_id):
     db = get_db()
 
     with db.cursor() as cursor:
-        
         cursor.execute(
             "SELECT * FROM players WHERE id = %s",
             (player_id,)
@@ -61,25 +56,56 @@ def get_player(player_id):
         if not player_data:
             return None
 
-        
+    return player_data
+
+
+def sell_mineral(player_id, mineral, quantity):
+    db = get_db()
+
+    with db.cursor() as cursor:
         cursor.execute(
-            "SELECT * FROM player_state WHERE player_id = %s",
-            (player_id,)
+            """
+            SELECT quantity
+            FROM player_minerals
+            WHERE player_id = %s AND mineral = %s
+            """,
+            (player_id, mineral)
         )
-        state_data = cursor.fetchone()
+        record = cursor.fetchone()
 
-    
-    player = Player(
-        player_id=player_data["id"],
-        name=player_data["name"]
-    )
-    player.gold = player_data["gold"]
-    player.depth = player_data["depth"]
-    player.current_biome = player_data["current_biome"]
-    
-    
-    if state_data:
-        player.inventory = state_data["inventory_snapshot"]
-        player.equipment = state_data["equipment_snapshot"]
+        if not record or record["quantity"] < quantity:
+            return None, "Quantidade insuficiente."
 
-    return player.to_dict()
+        cursor.execute(
+            "SELECT value FROM minerals WHERE name = %s",
+            (mineral,)
+        )
+        mineral_data = cursor.fetchone()
+
+        total_value = mineral_data["value"] * quantity
+
+        cursor.execute(
+            """
+            UPDATE player_minerals
+            SET quantity = quantity - %s
+            WHERE player_id = %s AND mineral = %s
+            """,
+            (quantity, player_id, mineral)
+        )
+
+        cursor.execute(
+            """
+            UPDATE players
+            SET gold = gold + %s
+            WHERE id = %s
+            """,
+            (total_value, player_id)
+        )
+
+    db.commit()
+
+    return {
+        "mineral": mineral,
+        "quantity_sold": quantity,
+        "gold_earned": total_value
+    }, "Minério vendido com sucesso."
