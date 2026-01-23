@@ -1,4 +1,5 @@
 from flask import Blueprint, request, jsonify
+from app.services.equipment_service import buy_upgrade, get_available_store_items
 from app.services.equipment_service import buy_upgrade
 from app.services.player_service import (
     create_player,
@@ -83,3 +84,15 @@ def profile(player_id):
         return jsonify({"error": "Player not found"}), 404
 
     return jsonify(data), 200
+
+
+@player_bp.route("/store/<string:player_id>", methods=["GET"])
+def store(player_id):
+    items, message = get_available_store_items(player_id)
+    if items is None:
+        return jsonify({"error": message}), 404
+    
+    return jsonify({
+        "available_upgrades": items,
+        "message": message
+    }), 200
