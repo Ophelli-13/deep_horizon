@@ -66,20 +66,30 @@ def descend(player_id):
     }
     return report, narrative
 
-def obtain_minerals(player_id, efficiency_modifier, rare_modifier):
+def obtain_minerals(player_id, depth, efficiency_modifier, rare_modifier):
     db = get_db()
     found = {}
+    
     with db.cursor() as cursor:
-        for name, data in MINERALS.items():            
-            chance = (1.0 / data["rarity"]) * rare_modifier
-            if random.random() <= chance:               
-                quantity = max(1, int(random.randint(1, 3) * efficiency_modifier))
+        for name, data in MINERALS.items():
+            min_depth_required = (data["rarity"] - 1) * 50
+            
+            if depth < min_depth_required:
+                continue 
+
+            depth_bonus = (depth - min_depth_required) / 1000 
+            
+            chance = ((1.0 / (data["rarity"] * 2)) + depth_bonus) * rare_modifier
+            
+            if random.random() <= chance:
+                quantity = max(1, int(random.randint(1, 3) * efficiency_modifier))                
                 cursor.execute("""
                     INSERT INTO player_minerals (player_id, mineral, quantity)
                     VALUES (%s, %s, %s)
                     ON DUPLICATE KEY UPDATE quantity = quantity + %s
                 """, (player_id, name, quantity, quantity))
                 found[name] = quantity
+                
     db.commit()
     return found
 
