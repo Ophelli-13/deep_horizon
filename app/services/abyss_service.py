@@ -3,6 +3,7 @@ from app.core.abyss import get_or_create_layer
 from app.core.layers import enter_layer, can_descend
 from app.data.minerals import MINERALS
 from app.services.equipment_service import get_player_modifiers
+from app.core.logs import add_log
 from app.core.hazards import (
     get_hazards_for_depth,
     apply_hazard_modifiers,
@@ -31,12 +32,10 @@ def descend(player_id):
     env_mods = apply_hazard_modifiers(hazard_names)
     player_mods = get_player_modifiers(player_id)
 
-    # Cálculo dos modificadores efetivos
     effective_mineral_mod = env_mods["mineral_modifier"] * player_mods["mineral_modifier"]
     effective_time_mod = env_mods["time_modifier"] * player_mods["time_modifier"]
     effective_danger = max(0, (layer["danger_level"] + env_mods["danger_modifier"]) - player_mods["danger_mitigation"])
     
-    # Cálculo do tempo final de exploração
     effective_time_seconds = int(layer["min_time_required"] * effective_time_mod)
 
     minerals_found = obtain_minerals(
@@ -52,8 +51,10 @@ def descend(player_id):
         )
     db.commit()
     
-    # Registra a entrada com o tempo reduzido pelo equipamento (se aplicável)
-    enter_layer(player_id, new_depth) 
+    enter_layer(player_id, new_depth)
+
+    narrative = build_narrative(layer, hazard_names, minerals_found)
+    add_log(player_id, "descent", narrative)
 
     report = {
         "depth": new_depth,
@@ -63,15 +64,15 @@ def descend(player_id):
         "hazards": hazard_names,
         "minerals_found": minerals_found
     }
-    return report, build_narrative(layer, hazard_names, minerals_found)
+    return report, narrative
 
 def obtain_minerals(player_id, efficiency_modifier, rare_modifier):
     db = get_db()
     found = {}
     with db.cursor() as cursor:
-        for name, data in MINERALS.items():
+        for name, data in MINERALS.items():            
             chance = (1.0 / data["rarity"]) * rare_modifier
-            if random.random() <= chance:
+            if random.random() <= chance:               
                 quantity = max(1, int(random.randint(1, 3) * efficiency_modifier))
                 cursor.execute("""
                     INSERT INTO player_minerals (player_id, mineral, quantity)
@@ -86,5 +87,9 @@ def build_narrative(layer, hazards, minerals):
     text = f"Você alcança a camada {layer['depth']} ({layer['biome']}). "
     if hazards:
         text += f"O ambiente apresenta perigos como {', '.join(hazards)}. "
-    text += "Recursos foram extraídos com sucesso." if minerals else "A área parece estéril."
+    if minerals:
+        minerais_str = ", ".join([f"{q}x {m}" for m, q in minerals.items()])
+        text += f"Recursos extraídos: {minerais_str}."
+    else:
+        text += "A área parece estéril, nada foi minerado."
     return text

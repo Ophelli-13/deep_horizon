@@ -73,3 +73,13 @@ def init_database():
             FOREIGN KEY (player_id) REFERENCES players(id)
         )
         """)
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS activity_logs (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        player_id CHAR(36),
+        event_type VARCHAR(50), -- 'descent', 'sale', 'upgrade'
+        description TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (player_id) REFERENCES players(id)
+        )
+        """)
