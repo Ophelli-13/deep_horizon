@@ -56,3 +56,41 @@ def sell_mineral(player_id, mineral, quantity):
         )
     db.commit()
     return {"mineral": mineral, "quantity_sold": quantity, "gold_earned": total_value}, "Venda concluída."
+
+
+def get_full_player_profile(player_id):
+    db = get_db()
+    
+    with db.cursor() as cursor:
+        
+        cursor.execute("SELECT * FROM players WHERE id = %s", (player_id,))
+        player = cursor.fetchone()
+        
+        if not player:
+            return None
+
+        
+        cursor.execute(
+            "SELECT mineral, quantity FROM player_minerals WHERE player_id = %s", 
+            (player_id,)
+        )
+        minerals = cursor.fetchall()
+
+        
+        cursor.execute(
+            "SELECT equipment_type, level FROM player_equipment WHERE player_id = %s", 
+            (player_id,)
+        )
+        equipment = cursor.fetchall()
+
+    return {
+        "player": {
+            "id": player["id"],
+            "name": player["name"],
+            "gold": player["gold"],
+            "depth": player["depth"],
+            "current_biome": player["current_biome"]
+        },
+        "inventory": {m["mineral"]: m["quantity"] for m in minerals},
+        "equipment": {e["equipment_type"]: e["level"] for e in equipment}
+    }

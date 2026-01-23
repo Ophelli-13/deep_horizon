@@ -5,6 +5,12 @@ from app.services.player_service import (
     get_player,
     sell_mineral
 )
+from app.services.player_service import (
+    create_player,
+    get_player,
+    sell_mineral,
+    get_full_player_profile
+)
 
 player_bp = Blueprint("player", __name__, url_prefix="/players")
 
@@ -66,3 +72,14 @@ def upgrade():
         "result": result,
         "message": message
     }), 200
+
+
+
+@player_bp.route("/profile/<string:player_id>", methods=["GET"])
+def profile(player_id):
+    data = get_full_player_profile(player_id)
+
+    if not data:
+        return jsonify({"error": "Player not found"}), 404
+
+    return jsonify(data), 200
