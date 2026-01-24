@@ -52,7 +52,10 @@ O sistema é dividido em camadas claras:
 
 ## Status Atual
 
-🟡 Em desenvolvimento — Fundação do projeto
+🟡 V1 Completa
+---------------
+🟡 V2 Em breve
+
 
 ---
 ## Roadmap
