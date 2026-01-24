@@ -67,7 +67,7 @@ O sistema é dividido em camadas claras:
 - [x] Equipamentos
 - [x] Inventário
 - [x] Balanceamento
-- [ ] Encerramento da V1
+- [x] Encerramento da V1
 
 ## Visão de Futuro
 

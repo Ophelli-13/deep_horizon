@@ -92,3 +92,18 @@ def get_full_player_profile(player_id):
         "equipment": {e["equipment_type"]: e["level"] for e in equipment},
         "recent_activity": logs
     }
+def get_global_ranking(limit=10):
+    db = get_db()
+    with db.cursor() as cursor:
+        # Ranking exclusivo por Profundidade
+        cursor.execute("""
+            SELECT name, depth, current_biome, gold
+            FROM players 
+            ORDER BY depth DESC, gold DESC 
+            LIMIT %s
+        """, (limit,))
+        top_explorers = cursor.fetchall()
+
+    return {
+        "top_explorers": top_explorers
+    }
